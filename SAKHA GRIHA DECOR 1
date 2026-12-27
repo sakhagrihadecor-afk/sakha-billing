@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAKHA GRIHA DÉCOR — Retail Billing & Inventory App</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #20354A;
+    --accent: #2A7F80;
+    --bg: #F4F6F9;
+    --card: #FFFFFF;
+    --border: #D8E0E8;
+    --text: #1E293B;
+    --muted: #64748B;
+    --danger: #DC2626;
+    --warn: #D97706;
+    --success: #16A34A;
+    --yellow: #FFFBEB;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.4px; }
+  header .sub { font-size: 0.8rem; opacity: 0.85; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  nav {
+    background: #fff; border-bottom: 1px solid var(--border); padding: 0 24px;
+    display: flex; gap: 6px; overflow-x: auto;
+  }
+  nav button {
+    background: none; border: none; padding: 12px 16px; font-weight: 600; font-size: 0.9rem;
+    color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap;
+  }
+  nav button.active { color: var(--primary); border-bottom-color: var(--accent); }
+  main { max-width: 1240px; margin: 20px auto; padding: 0 16px 40px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .section-bar {
+    background: var(--accent); color: #fff; padding: 7px 12px; font-weight: 600;
+    font-size: 0.85rem; border-radius: 4px; margin: 14px 0 10px; letter-spacing: 0.4px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 5px;
+    font-size: 0.9rem; color: var(--text); background: #fff;
+  }
+  input.entry, select.entry { background: var(--yellow); border-color: #E2C97E; }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th {
+    background: var(--primary); color: #fff; text-align: left; padding: 9px 10px;
+    font-weight: 600; white-space: nowrap;
+  }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:nth-child(even) td { background: #FAFBFD; }
+  .num { text-align: right; }
+  .center { text-align: center; }
+  .btn {
+    padding: 8px 14px; border: none; border-radius: 5px; font-weight: 600; font-size: 0.86rem;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-dark { background: var(--primary); color: #fff; }
+  .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-warn { background: var(--warn); color: #fff; }
+  .btn-sm { padding: 5px 9px; font-size: 0.8rem; }
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+  .badge-ok { background: #DCFCE7; color: #166534; }
+  .badge-low { background: #FEF3C7; color: #92400E; }
+  .badge-out { background: #FEE2E2; color: #991B1B; }
+  .kpi-box {
+    background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+  }
+  .kpi-box .val { font-size: 1.4rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
+  .totals-box { max-width: 380px; margin-left: auto; margin-top: 14px; }
+  .totals-row {
+    display: flex; justify-content: space-between; align-items: center; padding: 6px 0;
+    border-bottom: 1px dashed var(--border); font-size: 0.92rem;
+  }
+  .totals-row.grand {
+    font-size: 1.12rem; font-weight: 700; color: var(--primary);
+    border-top: 2px solid var(--primary); border-bottom: 2px solid var(--primary); padding: 9px 0;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .alert-banner {
+    background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; padding: 9px 14px;
+    border-radius: 6px; margin-bottom: 12px; font-size: 0.88rem; display: none;
+  }
+
+  /* Modal for Print Preview */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: none;
+    align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+  }
+  .modal-content {
+    background: #fff; width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto;
+    border-radius: 8px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .print-sheet { border: 1px solid #333; padding: 20px; background: #fff; }
+  .print-header { background: #20354A; color: #fff; padding: 12px; text-align: center; font-weight: 700; font-size: 1.2rem; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { position: absolute; left: 0; top: 0; width: 100%; border: none; padding: 0; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="no-print">
+  <div>
+    <h1 id="hdrShopName">SAKHA GRIHA DÉCOR — Billing & Stock App</h1>
+    <div class="sub">Offline Single-File App • Auto Stock Debit • Bill, Sales, Purchase & Customer Registers</div>
+  </div>
+  <div class="header-actions" style="align-items:center;">
+    <span id="cloudStatusBadge" class="badge badge-low" style="cursor:pointer;" onclick="switchTab('setupTab', document.querySelectorAll('nav button')[7])" title="Click to configure Cloud Sync">⚪ Local Only</span>
+    <button class="btn btn-primary" onclick="exportToExcel()">⬇ Export Full Excel (.xlsx)</button>
+    <label class="btn btn-outline" style="margin:0; cursor:pointer;">
+      ⬆ Import Excel (.xlsx)
+      <input type="file" id="importExcelInput" accept=".xlsx,.xls" style="display:none" onchange="importFromExcel(event)">
+    </label>
+  </div>
+</header>
+
+<nav class="no-print">
+  <button class="active" onclick="switchTab('invoiceTab', this)">1. Create / Edit Invoice</button>
+  <button onclick="switchTab('billsTab', this)">2. Saved Invoices (Preview / Edit)</button>
+  <button onclick="switchTab('productsTab', this)">3. Products & Live Stock</button>
+  <button onclick="switchTab('purchaseTab', this)">4. Purchase Register (Stock In)</button>
+  <button onclick="switchTab('salesTab', this)">5. Sales Register (Stock Out)</button>
+  <button onclick="switchTab('dailyTab', this)">6. Daily Cash / UPI & Items</button>
+  <button onclick="switchTab('customersTab', this)">7. Customers</button>
+  <button onclick="switchTab('setupTab', this)">8. Shop Setup</button>
+</nav>
+
+<main>
+  <!-- TAB 1: INVOICE -->
+  <section id="invoiceTab" class="tab active">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong style="font-size:1.05rem; color:var(--primary);" id="formModeTitle">NEW RETAIL INVOICE</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Yellow fields are editable • Saving auto-debits Stock & updates all registers</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveInvoice()">💾 SAVE & NEW INVOICE</button>
+          <button class="btn btn-warn" onclick="resetNewInvoice(true)">🆕 BLANK NEW INVOICE</button>
+          <button class="btn btn-outline" onclick="previewCurrentForm()">🖨️ PREVIEW CURRENT</button>
+        </div>
+      </div>
+
+      <div id="editBanner" class="alert-banner"></div>
+
+      <div class="grid-4" style="background:#F8FAFC; padding:12px; border-radius:6px; border:1px solid var(--border);">
+        <div>
+          <label>Bill Type</label>
+          <select id="invBillType" class="entry" onchange="onBillTypeChange()" style="font-weight:700;">
+            <option value="SALE">Sale Bill (Stock Out -)</option>
+            <option value="RETURN">Sales Return (Stock In +)</option>
+          </select>
+        </div>
+        <div>
+          <label>Invoice / Return No.</label>
+          <input type="text" id="invNo" readonly style="font-weight:700; background:#E2E8F0;">
+        </div>
+        <div>
+          <label>Invoice Date (DD/MM/YYYY)</label>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <input type="text" id="invDate" class="entry" placeholder="DD/MM/YYYY" maxlength="10" onblur="normalizeDMYInput(this)">
+            <input type="date" id="invDatePicker" style="width:36px; padding:6px; cursor:pointer;" title="Pick Date" onchange="if(this.value) document.getElementById('invDate').value = formatDMY(this.value);">
+          </div>
+        </div>
+        <div>
+          <label>Billing Mode</label>
+          <select id="invTaxMode" class="entry" onchange="recalcInvoice()">
+            <option value="NON-GST">NON-GST (No Tax)</option>
+            <option value="SPLIT">Split Tax (CGST + SGST)</option>
+            <option value="IGST">Single Tax (IGST)</option>
+          </select>
+        </div>
+        <div>
+          <label>Payment Mode</label>
+          <select id="invPayMode" class="entry">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Credit">Credit</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-bar">CUSTOMER DETAILS</div>
+      <div class="grid-2">
+        <div>
+          <label>Customer Name *</label>
+          <input type="text" id="custName" class="entry" list="customerList" placeholder="Enter or pick customer..." oninput="autofillCustomer()">
+          <datalist id="customerList"></datalist>
+        </div>
+        <div>
+          <label>Mobile Number</label>
+          <input type="text" id="custMobile" class="entry" placeholder="e.g. 98798 39584">
+        </div>
+        <div>
+          <label>Customer Address</label>
+          <input type="text" id="custAddress" class="entry" placeholder="Customer address">
+        </div>
+        <div>
+          <label>Customer Ref / ID (Optional)</label>
+          <input type="text" id="custGstin" class="entry" placeholder="e.g. 24AAAAA0000A1Z5">
+        </div>
+      </div>
+
+      <div class="section-bar" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>INVOICE ITEMS</span>
+        <button class="btn btn-sm" style="background:#fff; color:var(--primary);" onclick="addItemRow()">+ Add Line Row</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="itemsTable">
+          <thead>
+            <tr>
+              <th style="width:45px;">Sr.</th>
+              <th style="width:160px;">Product Code</th>
+              <th>Description</th>
+                            <th style="width:85px;" class="num">Avail. Stock</th>
+              <th style="width:90px;" class="num">Qty *</th>
+              <th style="width:110px;" class="num">Rate (₹) *</th>
+              <th style="width:85px;" class="num">Tax %</th>
+              <th style="width:120px;" class="num">Amount (₹)</th>
+              <th style="width:45px;"></th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+      <datalist id="productList"></datalist>
+
+      <div class="grid-2" style="margin-top:14px; align-items:start;">
+        <div>
+          <label>Notes / Amount in Words (Optional)</label>
+          <textarea id="invNotes" rows="3" class="entry" placeholder="Optional remarks or amount in words..."></textarea>
+        </div>
+        <div class="totals-box" style="width:100%;">
+          <div class="totals-row"><span>Subtotal</span><strong id="lblSubtotal">₹0.00</strong></div>
+          <div class="totals-row">
+            <span>Discount (₹)</span>
+            <input type="number" id="invDiscount" class="entry num" style="width:120px;" value="0" min="0" step="0.01" oninput="recalcInvoice()">
+          </div>
+          <div class="totals-row"><span>Taxable Value</span><strong id="lblTaxable">₹0.00</strong></div>
+          <div class="totals-row" id="rowCgst"><span>CGST</span><span id="lblCgst">₹0.00</span></div>
+          <div class="totals-row" id="rowSgst"><span>SGST</span><span id="lblSgst">₹0.00</span></div>
+          <div class="totals-row" id="rowIgst" style="display:none;"><span>IGST</span><span id="lblIgst">₹0.00</span></div>
+          <div class="totals-row grand"><span>Grand Total</span><span id="lblGrand">₹0</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SAVED INVOICES -->
+  <section id="billsTab" class="tab">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong style="font-size:1.05rem;">BILL REGISTER — SAVED INVOICES</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Click Preview to print/PDF or Edit to modify items & automatically recalculate stock</div>
+        </div>
+        <input type="text" id="searchBills" placeholder="Search invoice no. or customer..." style="max-width:260px;" oninput="renderBills()">
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice No.</th>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Mobile</th>
+              <th>Billing Mode</th>
+              <th class="num">Subtotal</th>
+              <th class="num">Discount</th>
+              <th class="num">Tax</th>
+              <th class="num">Grand Total</th>
+              <th>Payment</th>
+              <th class="center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="billsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PRODUCTS & LIVE STOCK -->
+  <section id="productsTab" class="tab">
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="kpi-box"><label>Total Products</label><div class="val" id="kpiProdCount">0</div></div>
+      <div class="kpi-box"><label>Total Units in Stock</label><div class="val" id="kpiTotalUnits">0</div></div>
+      <div class="kpi-box"><label>Stock Value (Purchase Cost)</label><div class="val" id="kpiStockValue">₹0</div></div>
+      <div class="kpi-box"><label>Low Stock Items</label><div class="val" id="kpiLowStock" style="color:var(--danger);">0</div></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <strong>ADD / UPDATE PRODUCT MASTER</strong>
+      </div>
+      <div class="grid-4">
+        <div><label>Product Code *</label><input type="text" id="pCode" class="entry" placeholder="e.g. KIWI BS"></div>
+        <div><label>Product Name *</label><input type="text" id="pName" class="entry" placeholder="e.g. KIWI DOUBLE BS"></div>
+        <div><label>Unit</label><input type="text" id="pUnit" class="entry" value="PCS"></div>
+        <div><label>Selling Price (₹) *</label><input type="number" id="pSell" class="entry" min="0" step="0.01" placeholder="350"></div>
+        <div><label>Purchase Price (₹)</label><input type="number" id="pBuy" class="entry" min="0" step="0.01" placeholder="280"></div>
+        <div><label>Tax %</label><input type="number" id="pTax" class="entry" min="0" max="100" step="0.1" value="0"></div>
+        <div><label>Opening Stock</label><input type="number" id="pOpen" class="entry" min="0" step="1" value="0"></div>
+        <div><label>Reorder Level</label><input type="number" id="pReorder" class="entry" min="0" step="1" value="5"></div>
+        <div style="display:flex; align-items:end;">
+          <button class="btn btn-primary" style="width:100%;" onclick="saveProduct()">+ Save Product</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <strong>LIVE INVENTORY & STOCK LEDGER</strong>
+        <input type="text" id="searchProducts" placeholder="Filter by code or name..." style="max-width:250px;" oninput="renderProducts()">
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Product Name</th>
+              <th>Unit</th>
+              <th class="num">Sell ₹</th>
+              <th class="num">Buy ₹</th>
+              <th class="num">Tax %</th>
+              <th class="num">Opening</th>
+              <th class="num">Purchased</th>
+              <th class="num">Sold</th>
+              <th class="num">Current Stock</th>
+              <th class="num">Stock Value</th>
+              <th class="center">Status</th>
+              <th class="center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="productsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: PURCHASE REGISTER -->
+  <section id="purchaseTab" class="tab">
+    <div class="card">
+      <strong>RECORD STOCK PURCHASE (AUTO-CREDITS AVAILABLE STOCK)</strong>
+      <div class="grid-4" style="margin-top:12px;">
+        <div>
+          <label>Purchase Date * (DD/MM/YYYY)</label>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <input type="text" id="purDate" class="entry" placeholder="DD/MM/YYYY" maxlength="10" onblur="normalizeDMYInput(this)">
+            <input type="date" id="purDatePicker" style="width:36px; padding:6px; cursor:pointer;" title="Pick Date" onchange="if(this.value) document.getElementById('purDate').value = formatDMY(this.value);">
+          </div>
+        </div>
+        <div>
+          <label>Product Code *</label>
+          <input type="text" id="purCode" class="entry" list="productList" placeholder="Select product..." oninput="autofillPurchasePrice()">
+        </div>
+        <div><label>Supplier Name</label><input type="text" id="purSupplier" class="entry" placeholder="e.g. TRISHUL"></div>
+        <div><label>Quantity In *</label><input type="number" id="purQty" class="entry" min="1" step="1" placeholder="50"></div>
+        <div><label>Purchase Rate (₹) *</label><input type="number" id="purRate" class="entry" min="0" step="0.01" placeholder="280"></div>
+        <div><label>Supplier Bill / Ref No.</label><input type="text" id="purRef" class="entry" placeholder="e.g. SUP-101"></div>
+        <div style="display:flex; align-items:end;">
+          <button class="btn btn-primary" style="width:100%;" onclick="addPurchase()">+ Add Stock In</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>PURCHASE REGISTER HISTORY</strong>
+      <div style="overflow-x:auto; margin-top:10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Product Code</th>
+              <th>Product Name</th>
+              <th>Supplier</th>
+              <th class="num">Qty In</th>
+              <th class="num">Rate (₹)</th>
+              <th class="num">Total (₹)</th>
+              <th>Ref No.</th>
+              <th class="center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="purchaseBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SALES REGISTER -->
+  <section id="salesTab" class="tab">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong>SALES REGISTER (ITEM-WISE STOCK OUT)</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Automatically populated whenever an invoice is saved or edited</div>
+        </div>
+        <input type="text" id="searchSales" placeholder="Search invoice or product..." style="max-width:250px;" oninput="renderSales()">
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Sale Date</th>
+              <th>Invoice No.</th>
+              <th>Product Code</th>
+              <th>Product Name</th>
+              <th class="num">Qty Out</th>
+              <th class="num">Selling Rate (₹)</th>
+              <th class="num">Sale Value (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="salesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: DAILY CASH / UPI & ITEMS SOLD -->
+  <section id="dailyTab" class="tab">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong style="font-size:1.05rem; color:var(--primary);">PER-DAY SALES SUMMARY (CASH, UPI & TOTAL ITEMS SOLD)</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Automatically calculates daily Cash rupees, UPI rupees, other payment modes, total rupees, and total items sold</div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <label style="margin:0;">Filter Date (DD/MM/YYYY):</label>
+          <input type="text" id="filterDailyDate" placeholder="DD/MM/YYYY" maxlength="10" style="width:120px;" oninput="renderDailySummary()" onblur="normalizeDMYInput(this); renderDailySummary();">
+          <input type="date" id="filterDailyDatePicker" style="width:36px; padding:5px; cursor:pointer;" title="Pick Date" onchange="if(this.value){ document.getElementById('filterDailyDate').value = formatDMY(this.value); renderDailySummary(); }">
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('filterDailyDate').value=''; renderDailySummary();">Show All Dates</button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="kpi-box"><label>Total Cash Sales (₹)</label><div class="val" id="dailyKpiCash" style="color:var(--success);">₹0</div></div>
+        <div class="kpi-box"><label>Total UPI Sales (₹)</label><div class="val" id="dailyKpiUpi" style="color:var(--accent);">₹0</div></div>
+        <div class="kpi-box"><label>Total Sales Rupees (₹)</label><div class="val" id="dailyKpiTotal">₹0</div></div>
+        <div class="kpi-box"><label>Total Items Sold (Qty)</label><div class="val" id="dailyKpiItems">0</div></div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th class="num">Bills</th>
+              <th class="num">Cash Sales (₹)</th>
+              <th class="num">UPI Sales (₹)</th>
+              <th class="num">Other Modes (₹)</th>
+              <th class="num">Total Sales (₹)</th>
+              <th class="num">Total Items Sold</th>
+            </tr>
+          </thead>
+          <tbody id="dailySummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: CUSTOMERS -->
+  <section id="customersTab" class="tab">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong>CUSTOMERS DIRECTORY</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Auto-updated whenever you save an invoice with a new or existing customer</div>
+        </div>
+        <input type="text" id="searchCustomers" placeholder="Search customer or mobile..." style="max-width:250px;" oninput="renderCustomers()">
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer Name</th>
+              <th>Mobile</th>
+              <th>Address</th>
+              <th>Reg. No.</th>
+              <th class="num">Total Bills</th>
+              <th class="num">Total Spent (₹)</th>
+              <th class="center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="customersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 8: SHOP SETUP -->
+  <section id="setupTab" class="tab">
+    <div class="card">
+      <strong>SHOP BILLING SETUP</strong>
+      <div class="grid-2" style="margin-top:12px;">
+        <div><label>Shop Name</label><input type="text" id="setShopName" class="entry"></div>
+        <div><label>Phone</label><input type="text" id="setPhone" class="entry"></div>
+        <div><label>Address</label><input type="text" id="setAddress" class="entry"></div>
+        <div><label>Shop Reg. / Ref No.</label><input type="text" id="setGstin" class="entry"></div>
+        <div><label>Default Billing Mode</label>
+          <select id="setTaxMode" class="entry">
+            <option value="NON-GST">NON-GST (No Tax)</option>
+            <option value="SPLIT">Split Tax (CGST + SGST)</option>
+            <option value="IGST">Single Tax (IGST)</option>
+          </select>
+        </div>
+        <div><label>State</label><input type="text" id="setState" class="entry"></div>
+      </div>
+      <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveSetup()">Save Shop Settings</button>
+        <button class="btn btn-danger" onclick="factoryReset()">Reset All Data</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>☁️ MULTI-DEVICE AUTO-SYNC (FIREBASE REALTIME DATABASE)</strong>
+      <div style="font-size:0.82rem; color:var(--muted); margin:6px 0 12px;">
+        Paste your Firebase Realtime Database URL (example: <code>https://your-project-default-rtdb.firebaseio.com</code>) below and click <strong>Connect &amp; Sync</strong>. Every device using the same URL &amp; Shop Room ID will share and auto-update the exact same bills, stock, purchases, sales, and customers in real time.
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Firebase Realtime Database URL *</label>
+          <input type="text" id="fbDbUrl" class="entry" placeholder="https://your-project-default-rtdb.firebaseio.com">
+        </div>
+        <div>
+          <label>Shop Room ID (Keep same on all devices)</label>
+          <input type="text" id="fbRoomId" class="entry" value="sakha_griha_decor">
+        </div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button class="btn btn-primary" onclick="saveFirebaseConfig()">🔗 Save &amp; Connect Cloud Sync</button>
+        <button class="btn btn-outline" onclick="pushToCloud(true)">⬆ Force Upload Local Data</button>
+        <button class="btn btn-outline" onclick="pullFromCloud(true)">⬇ Force Download Cloud Data</button>
+        <button class="btn btn-danger" onclick="disconnectFirebase()">Disconnect</button>
+      </div>
+      <div id="fbSyncLog" style="margin-top:10px; font-size:0.82rem; color:var(--muted);"></div>
+    </div>
+  </section>
+</main>
+
+<!-- PRINT / PREVIEW MODAL -->
+<div id="previewModal" class="modal-backdrop" onclick="if(event.target===this) closePreview()">
+  <div class="modal-content">
+    <div class="toolbar no-print">
+      <strong>INVOICE PREVIEW</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button class="btn btn-outline" onclick="closePreview()">✕ Close</button>
+      </div>
+    </div>
+    <div id="printArea" class="print-sheet"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'sakha_griha_retail_billing_v1';
+
+let state = {
+  setup: {
+    shopName: 'SAKHA GRIHA DÉCOR',
+    address: 'SHOP NO. 10 DREAM AURA COMPLEX, KOTHARIYA RAJKOT',
+    phone: '98798 39584',
+    gstin: '',
+    taxMode: 'NON-GST',
+    state: 'Gujarat'
+  },
+  products: [
+    { code: 'KIWI BS', name: 'KIWI DOUBLE BS', unit: 'PCS', sellPrice: 350, buyPrice: 280, taxRate: 5, openingStock: 50, reorderLevel: 10 }
+  ],
+  customers: [],
+  bills: [],
+  purchases: [],
+  sales: []
+};
+
+let editingInvoiceNo = null;
+
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      state = Object.assign(state, parsed);
+    } catch (e) { console.error(e); }
+  }
+}
+
+const FB_CFG_KEY = 'sakha_griha_fb_cfg_v1';
+let fbConfig = { dbUrl: '', roomId: 'sakha_griha_decor' };
+let lastCloudTimestamp = 0;
+let isSyncingFromCloud = false;
+let fbEventSource = null;
+let fbPollTimer = null;
+
+function loadFbConfig() {
+  try {
+    const saved = localStorage.getItem(FB_CFG_KEY);
+    if (saved) fbConfig = Object.assign(fbConfig, JSON.parse(saved));
+  } catch (e) {}
+  if (document.getElementById('fbDbUrl')) document.getElementById('fbDbUrl').value = fbConfig.dbUrl || '';
+  if (document.getElementById('fbRoomId')) document.getElementById('fbRoomId').value = fbConfig.roomId || 'sakha_griha_decor';
+}
+
+function setCloudBadge(status, text) {
+  const el = document.getElementById('cloudStatusBadge');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'badge ' + (status === 'ok' ? 'badge-ok' : status === 'err' ? 'badge-out' : 'badge-low');
+}
+
+function logFb(msg) {
+  const el = document.getElementById('fbSyncLog');
+  if (el) el.textContent = msg;
+}
+
+function getFbEndpoint() {
+  if (!fbConfig.dbUrl) return '';
+  const base = fbConfig.dbUrl.trim().replace(/\/+$/, '');
+  const room = (fbConfig.roomId || 'sakha_griha_decor').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+  return `${base}/shops/${room}.json`;
+}
+
+function saveState() {
+  state.updatedAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  refreshAllViews();
+  if (!isSyncingFromCloud && getFbEndpoint()) {
+    pushToCloud(false);
+  }
+}
+
+async function pushToCloud(manual = false) {
+  const url = getFbEndpoint();
+  if (!url) {
+    if (manual) alert('Please enter your Firebase Realtime Database URL in Shop Setup first.');
+    return;
+  }
+  try {
+    setCloudBadge('low', '⏳ Syncing...');
+    const payload = Object.assign({}, state, { updatedAt: state.updatedAt || Date.now() });
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    lastCloudTimestamp = payload.updatedAt;
+    setCloudBadge('ok', '🟢 Cloud Synced');
+    logFb('Last uploaded: ' + new Date().toLocaleTimeString());
+    if (manual) alert('Local data uploaded to Firebase cloud!');
+  } catch (err) {
+    setCloudBadge('err', '🔴 Sync Offline');
+    logFb('Upload failed: ' + err.message + ' (check Database Rules / internet)');
+    if (manual) alert('Upload failed: ' + err.message);
+  }
+}
+
+async function pullFromCloud(manual = false) {
+  const url = getFbEndpoint();
+  if (!url) {
+    if (manual) alert('Please enter your Firebase Realtime Database URL in Shop Setup first.');
+    return;
+  }
+  try {
+    const res = await fetch(url + '?t=' + Date.now());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data) {
+      setCloudBadge('ok', '🟢 Cloud Connected');
+      logFb('Cloud room is empty. Click "Force Upload Local Data" to seed it.');
+      if (manual) alert('Cloud room is empty. Use "Force Upload Local Data" first.');
+      return;
+    }
+    const cloudTs = Number(data.updatedAt || 0);
+    if (manual || cloudTs > (lastCloudTimestamp || 0) && cloudTs > Number(state.updatedAt || 0)) {
+      isSyncingFromCloud = true;
+      state = Object.assign(state, data);
+      // Ensure arrays exist (Firebase omits empty arrays)
+      state.products = Array.isArray(data.products) ? data.products : (data.products ? Object.values(data.products) : []);
+      state.customers = Array.isArray(data.customers) ? data.customers : (data.customers ? Object.values(data.customers) : []);
+      state.bills = Array.isArray(data.bills) ? data.bills : (data.bills ? Object.values(data.bills) : []);
+      state.purchases = Array.isArray(data.purchases) ? data.purchases : (data.purchases ? Object.values(data.purchases) : []);
+      state.sales = Array.isArray(data.sales) ? data.sales : (data.sales ? Object.values(data.sales) : []);
+      lastCloudTimestamp = cloudTs || Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      refreshAllViews();
+      if (!editingInvoiceNo && document.getElementById('invNo')) {
+        const bType = document.getElementById('invBillType') ? document.getElementById('invBillType').value : 'SALE';
+        document.getElementById('invNo').value = getNextInvoiceNo(bType);
+      }
+      isSyncingFromCloud = false;
+      setCloudBadge('ok', '🟢 Cloud Synced');
+      logFb('Auto-updated from cloud at ' + new Date().toLocaleTimeString());
+      if (manual) alert('Latest data downloaded from Firebase cloud!');
+    } else {
+      setCloudBadge('ok', '🟢 Cloud Synced');
+    }
+  } catch (err) {
+    isSyncingFromCloud = false;
+    setCloudBadge('err', '🔴 Sync Error');
+    logFb('Download failed: ' + err.message);
+    if (manual) alert('Download failed: ' + err.message);
+  }
+}
+
+function startCloudSync() {
+  if (fbEventSource) { fbEventSource.close(); fbEventSource = null; }
+  if (fbPollTimer) { clearInterval(fbPollTimer); fbPollTimer = null; }
+  const url = getFbEndpoint();
+  if (!url) {
+    setCloudBadge('low', '⚪ Local Only');
+    return;
+  }
+  pullFromCloud(false);
+  // Real-time Server-Sent Events stream from Firebase REST API (no extra SDK required)
+  try {
+    fbEventSource = new EventSource(url);
+    fbEventSource.addEventListener('put', () => pullFromCloud(false));
+    fbEventSource.addEventListener('patch', () => pullFromCloud(false));
+    fbEventSource.onerror = () => setCloudBadge('err', '🔴 Reconnecting...');
+  } catch (e) {}
+  // Fallback polling every 15 seconds for mobile browsers
+  fbPollTimer = setInterval(() => pullFromCloud(false), 15000);
+}
+
+function saveFirebaseConfig() {
+  const dbUrl = (document.getElementById('fbDbUrl').value || '').trim();
+  const roomId = (document.getElementById('fbRoomId').value || 'sakha_griha_decor').trim();
+  if (!dbUrl || !dbUrl.startsWith('http')) {
+    alert('Please enter a valid Firebase Realtime Database URL starting with https://');
+    return;
+  }
+  fbConfig = { dbUrl, roomId };
+  localStorage.setItem(FB_CFG_KEY, JSON.stringify(fbConfig));
+  startCloudSync();
+  alert('Cloud Sync connected! All devices using this same URL & Room ID will auto-sync.');
+}
+
+function disconnectFirebase() {
+  if (!confirm('Disconnect Cloud Sync on this device? Local data will stay safe.')) return;
+  fbConfig = { dbUrl: '', roomId: 'sakha_griha_decor' };
+  localStorage.removeItem(FB_CFG_KEY);
+  if (fbEventSource) { fbEventSource.close(); fbEventSource = null; }
+  if (fbPollTimer) { clearInterval(fbPollTimer); fbPollTimer = null; }
+  if (document.getElementById('fbDbUrl')) document.getElementById('fbDbUrl').value = '';
+  setCloudBadge('low', '⚪ Local Only');
+  logFb('Disconnected from Cloud Sync.');
+}
+
+function todayISO() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function todayDMY() {
+  return formatDMY(todayISO());
+}
+
+function parseDMYToISO(val) {
+  if (!val) return '';
+  const str = String(val).trim();
+  const mIso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
+  const mDmy = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (mDmy) return `${mDmy[3]}-${mDmy[2].padStart(2, '0')}-${mDmy[1].padStart(2, '0')}`;
+  return str;
+}
+
+function normalizeDMYInput(el) {
+  if (!el || !el.value) return;
+  const iso = parseDMYToISO(el.value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    el.value = formatDMY(iso);
+  }
+}
+
+function formatDMY(dateStr) {
+  if (!dateStr) return '';
+  const str = String(dateStr).trim();
+  const mIso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (mIso) return `${mIso[3]}/${mIso[2]}/${mIso[1]}`;
+  const mDmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (mDmy) return `${mDmy[1].padStart(2, '0')}/${mDmy[2].padStart(2, '0')}/${mDmy[3]}`;
+  return str;
+}
+
+function formatInvNo(num) {
+  return String(num).padStart(4, '0');
+}
+
+function getNextInvoiceNo(billType = 'SALE') {
+  if (billType === 'RETURN') {
+    const retBills = state.bills.filter(b => b.billType === 'RETURN' || String(b.invNo).startsWith('SR-'));
+    if (retBills.length === 0) return 'SR-0001';
+    const maxRet = retBills.reduce((max, b) => {
+      const n = parseInt(String(b.invNo).replace('SR-', ''), 10);
+      return !isNaN(n) && n > max ? n : max;
+    }, 0);
+    return 'SR-' + formatInvNo(maxRet + 1);
+  }
+  const saleBills = state.bills.filter(b => b.billType !== 'RETURN' && !String(b.invNo).startsWith('SR-'));
+  if (saleBills.length === 0) return '0001';
+  const maxNum = saleBills.reduce((max, b) => {
+    const n = parseInt(b.invNo, 10);
+    return !isNaN(n) && n > max ? n : max;
+  }, 0);
+  return formatInvNo(maxNum + 1);
+}
+
+function onBillTypeChange() {
+  const bType = document.getElementById('invBillType').value;
+  if (!editingInvoiceNo) {
+    document.getElementById('invNo').value = getNextInvoiceNo(bType);
+  }
+  document.getElementById('formModeTitle').textContent = bType === 'RETURN' ? 'NEW SALES RETURN BILL (STOCK IN +)' : 'NEW RETAIL INVOICE';
+}
+
+function getAvailableStock(code, excludeInvNo = null) {
+  const prod = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
+  if (!prod) return 0;
+  const purchased = state.purchases
+    .filter(x => x.code.toLowerCase() === code.toLowerCase())
+    .reduce((sum, x) => sum + Number(x.qty || 0), 0);
+  const sold = state.sales
+    .filter(x => x.code.toLowerCase() === code.toLowerCase() && (!excludeInvNo || x.invNo !== excludeInvNo))
+    .reduce((sum, x) => sum + Number(x.qty || 0), 0);
+  return Number(prod.openingStock || 0) + purchased - sold;
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+function refreshAllViews() {
+  document.getElementById('hdrShopName').textContent = state.setup.shopName + ' — Billing & Stock App';
+  // Datalists
+  const pList = document.getElementById('productList');
+  pList.innerHTML = state.products.map(p => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.name)} (Stock: ${getAvailableStock(p.code, editingInvoiceNo)})</option>`).join('');
+
+  const cList = document.getElementById('customerList');
+  cList.innerHTML = state.customers.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.mobile)}</option>`).join('');
+
+  renderBills();
+  renderProducts();
+  renderPurchases();
+  renderSales();
+  renderDailySummary();
+  renderCustomers();
+  loadSetupForm();
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+// ================= INVOICE FORM LOGIC =================
+function resetNewInvoice(confirmUser = false) {
+  if (confirmUser && !confirm('Clear all current entries and start a blank new invoice?')) return;
+  editingInvoiceNo = null;
+  document.getElementById('formModeTitle').textContent = 'NEW RETAIL INVOICE';
+  const banner = document.getElementById('editBanner');
+  banner.style.display = 'none';
+  banner.textContent = '';
+
+  document.getElementById('invBillType').value = 'SALE';
+  document.getElementById('invNo').value = getNextInvoiceNo('SALE');
+  document.getElementById('invDate').value = todayDMY();
+  if(document.getElementById('invDatePicker')) document.getElementById('invDatePicker').value = todayISO();
+  document.getElementById('invTaxMode').value = state.setup.taxMode || 'NON-GST';
+  document.getElementById('invPayMode').value = 'Cash';
+  document.getElementById('custName').value = '';
+  document.getElementById('custMobile').value = '';
+  document.getElementById('custAddress').value = '';
+  document.getElementById('custGstin').value = '';
+  document.getElementById('invDiscount').value = 0;
+  document.getElementById('invNotes').value = '';
+
+  const tbody = document.getElementById('itemsBody');
+  tbody.innerHTML = '';
+  for (let i = 0; i < 5; i++) addItemRow();
+  recalcInvoice();
+}
+
+function addItemRow(itemData = null) {
+  const tbody = document.getElementById('itemsBody');
+  const idx = tbody.children.length + 1;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="sr-col">${idx}</td>
+    <td><input type="text" class="entry item-code" list="productList" placeholder="Code" value="${itemData ? escapeHtml(itemData.code) : ''}" oninput="onItemCodeChange(this)"></td>
+    <td><input type="text" class="item-desc" placeholder="Description" value="${itemData ? escapeHtml(itemData.desc) : ''}"></td>
+    <td class="num item-stock" style="font-weight:600; color:var(--muted);">-</td>
+    <td><input type="number" class="entry num item-qty" min="0" step="1" value="${itemData ? itemData.qty : ''}" oninput="recalcInvoice()"></td>
+    <td><input type="number" class="entry num item-rate" min="0" step="0.01" value="${itemData ? itemData.rate : 0}" oninput="recalcInvoice()"></td>
+    <td><input type="number" class="entry num item-tax" min="0" max="28" step="0.1" value="${itemData ? itemData.taxRate : 0}" oninput="recalcInvoice()"></td>
+    <td class="num item-amt" style="font-weight:600;">₹0.00</td>
+    <td class="center"><button class="btn btn-sm" style="color:var(--danger); background:none;" onclick="removeItemRow(this)">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  if (itemData && itemData.code) {
+    updateRowStockDisplay(tr, itemData.code);
+  }
+}
+
+function removeItemRow(btn) {
+  const tbody = document.getElementById('itemsBody');
+  if (tbody.children.length <= 1) return;
+  btn.closest('tr').remove();
+  Array.from(tbody.children).forEach((tr, i) => tr.querySelector('.sr-col').textContent = i + 1);
+  recalcInvoice();
+}
+
+function onItemCodeChange(input) {
+  const tr = input.closest('tr');
+  const code = input.value.trim();
+  const prod = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
+  if (prod) {
+    tr.querySelector('.item-desc').value = prod.name;
+    tr.querySelector('.item-rate').value = prod.sellPrice;
+    tr.querySelector('.item-tax').value = prod.taxRate || 0;
+    if (!tr.querySelector('.item-qty').value) tr.querySelector('.item-qty').value = 1;
+  }
+  updateRowStockDisplay(tr, code);
+  recalcInvoice();
+}
+
+function updateRowStockDisplay(tr, code) {
+  const cell = tr.querySelector('.item-stock');
+  const prod = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
+  if (!prod) {
+    cell.textContent = '-';
+    cell.style.color = 'var(--muted)';
+    return;
+  }
+  const avail = getAvailableStock(prod.code, editingInvoiceNo);
+  cell.textContent = avail;
+  cell.style.color = avail <= 0 ? 'var(--danger)' : (avail <= prod.reorderLevel ? 'var(--warn)' : 'var(--success)');
+}
+
+function autofillCustomer() {
+  const name = document.getElementById('custName').value.trim();
+  const found = state.customers.find(c => c.name.toLowerCase() === name.toLowerCase());
+  if (found) {
+    document.getElementById('custMobile').value = found.mobile || '';
+    document.getElementById('custAddress').value = found.address || '';
+    document.getElementById('custGstin').value = found.gstin || '';
+  }
+}
+
+function recalcInvoice() {
+  const taxMode = document.getElementById('invTaxMode').value;
+  let subtotal = 0;
+  let rawTaxTotal = 0;
+
+  document.querySelectorAll('#itemsBody tr').forEach(tr => {
+    const qty = Number(tr.querySelector('.item-qty').value || 0);
+    const rate = Number(tr.querySelector('.item-rate').value || 0);
+    const gstPct = Number(tr.querySelector('.item-tax').value || 0);
+    const amt = qty * rate;
+    tr.querySelector('.item-amt').textContent = '₹' + amt.toFixed(2);
+    subtotal += amt;
+    if (taxMode !== 'NON-GST') {
+      rawTaxTotal += amt * (gstPct / 100);
+    }
+  });
+
+  const discount = Number(document.getElementById('invDiscount').value || 0);
+  const taxable = Math.max(0, subtotal - discount);
+  const discountRatio = subtotal > 0 ? (taxable / subtotal) : 0;
+  const effectiveTax = taxMode === 'NON-GST' ? 0 : rawTaxTotal * discountRatio;
+
+  let cgst = 0, sgst = 0, igst = 0;
+  if (taxMode === 'SPLIT') {
+    cgst = effectiveTax / 2;
+    sgst = effectiveTax / 2;
+    document.getElementById('rowCgst').style.display = 'flex';
+    document.getElementById('rowSgst').style.display = 'flex';
+    document.getElementById('rowIgst').style.display = 'none';
+  } else if (taxMode === 'IGST') {
+    igst = effectiveTax;
+    document.getElementById('rowCgst').style.display = 'none';
+    document.getElementById('rowSgst').style.display = 'none';
+    document.getElementById('rowIgst').style.display = 'flex';
+  } else {
+    document.getElementById('rowCgst').style.display = 'none';
+    document.getElementById('rowSgst').style.display = 'none';
+    document.getElementById('rowIgst').style.display = 'none';
+  }
+
+  const grandTotal = Math.round(taxable + cgst + sgst + igst);
+
+  document.getElementById('lblSubtotal').textContent = '₹' + subtotal.toFixed(2);
+  document.getElementById('lblTaxable').textContent = '₹' + taxable.toFixed(2);
+  document.getElementById('lblCgst').textContent = '₹' + cgst.toFixed(2);
+  document.getElementById('lblSgst').textContent = '₹' + sgst.toFixed(2);
+  document.getElementById('lblIgst').textContent = '₹' + igst.toFixed(2);
+  document.getElementById('lblGrand').textContent = '₹' + grandTotal.toFixed(0);
+
+  return { subtotal, discount, taxable, cgst, sgst, igst, taxTotal: cgst + sgst + igst, grandTotal };
+}
+
+function collectCurrentItems() {
+  const items = [];
+  document.querySelectorAll('#itemsBody tr').forEach(tr => {
+    const code = tr.querySelector('.item-code').value.trim();
+    const desc = tr.querySelector('.item-desc').value.trim();
+    const qty = Number(tr.querySelector('.item-qty').value || 0);
+    const rate = Number(tr.querySelector('.item-rate').value || 0);
+    const taxRate = Number(tr.querySelector('.item-tax').value || 0);
+    if (code && qty > 0) {
+      items.push({ code, desc, qty, rate, taxRate, amount: qty * rate });
+    }
+  });
+  return items;
+}
+
+function saveInvoice() {
+  const billType = document.getElementById('invBillType').value || 'SALE';
+  const isReturn = (billType === 'RETURN');
+  const invNo = document.getElementById('invNo').value.trim();
+  const date = parseDMYToISO(document.getElementById('invDate').value) || todayISO();
+  const taxMode = document.getElementById('invTaxMode').value;
+  const payMode = document.getElementById('invPayMode').value;
+  const customer = document.getElementById('custName').value.trim();
+  const mobile = document.getElementById('custMobile').value.trim();
+  const address = document.getElementById('custAddress').value.trim();
+  const gstin = document.getElementById('custGstin').value.trim();
+  const notes = document.getElementById('invNotes').value.trim();
+
+  if (!customer) { alert('Please enter the Customer Name before saving.'); return; }
+  const items = collectCurrentItems();
+  if (items.length === 0) { alert('Please enter at least one Product Code and Quantity.'); return; }
+
+  // Check stock availability (only for normal SALE, not RETURN)
+  if (!isReturn) {
+    for (const it of items) {
+      const prod = state.products.find(p => p.code.toLowerCase() === it.code.toLowerCase());
+      if (prod) {
+        const avail = getAvailableStock(prod.code, editingInvoiceNo);
+        if (avail < it.qty) {
+          if (!confirm(`Low stock warning for "${prod.code}":\nAvailable Stock: ${avail} | Billing Qty: ${it.qty}\nDo you still want to save and allow negative stock?`)) {
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  const totals = recalcInvoice();
+  const sign = isReturn ? -1 : 1;
+  const billRecord = {
+    invNo, billType, date, customer, mobile, address, gstin, taxMode, payMode, notes,
+    subtotal: totals.subtotal * sign,
+    discount: totals.discount * sign,
+    taxTotal: totals.taxTotal * sign,
+    cgst: totals.cgst * sign,
+    sgst: totals.sgst * sign,
+    igst: totals.igst * sign,
+    grandTotal: totals.grandTotal * sign,
+    items
+  };
+
+  // 1. Update or Insert Bill Register
+  const existingIdx = state.bills.findIndex(b => b.invNo === invNo);
+  if (existingIdx >= 0) {
+    state.bills[existingIdx] = billRecord;
+  } else {
+    state.bills.push(billRecord);
+  }
+
+  // 2. Auto-Update Customers Directory
+  const custIdx = state.customers.findIndex(c => c.name.toLowerCase() === customer.toLowerCase());
+  if (custIdx >= 0) {
+    if (mobile) state.customers[custIdx].mobile = mobile;
+    if (address) state.customers[custIdx].address = address;
+    if (gstin) state.customers[custIdx].gstin = gstin;
+  } else {
+    state.customers.push({ name: customer, mobile, address, gstin });
+  }
+
+  // 3. Replace Sales Register entries for this invoice (SALE debits stock, RETURN adds stock back)
+  state.sales = state.sales.filter(s => s.invNo !== invNo);
+  items.forEach(it => {
+    state.sales.push({
+      date,
+      invNo,
+      billType,
+      code: it.code,
+      name: it.desc,
+      qty: it.qty * sign,
+      rate: it.rate,
+      value: (it.qty * it.rate) * sign
+    });
+  });
+
+  saveState();
+  alert(`${isReturn ? 'Sales Return' : 'Invoice'} ${invNo} saved!\n• Bill Register, Sales Register & Customers updated\n• Stock automatically ${isReturn ? 'added back (+)' : 'debited (-)'}\n• Form cleared for the next bill`);
+  resetNewInvoice(false);
+}
+
+// ================= SAVED INVOICES: PREVIEW & EDIT =================
+function renderBills() {
+  const q = (document.getElementById('searchBills').value || '').toLowerCase();
+  const tbody = document.getElementById('billsBody');
+  const filtered = state.bills.filter(b => b.invNo.toLowerCase().includes(q) || b.customer.toLowerCase().includes(q));
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="12" class="center" style="color:var(--muted); padding:18px;">No saved invoices yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.slice().reverse().map(b => `
+    <tr>
+      <td><strong>${escapeHtml(b.invNo)}</strong></td>
+      <td>${b.billType === 'RETURN' ? '<span class="badge badge-out">RETURN</span>' : '<span class="badge badge-ok">SALE</span>'}</td>
+      <td>${escapeHtml(formatDMY(b.date))}</td>
+      <td>${escapeHtml(b.customer)}</td>
+      <td>${escapeHtml(b.mobile)}</td>
+      <td>${escapeHtml(b.taxMode)}</td>
+      <td class="num">₹${Number(b.subtotal).toFixed(2)}</td>
+      <td class="num">₹${Number(b.discount).toFixed(2)}</td>
+      <td class="num">₹${Number(b.taxTotal).toFixed(2)}</td>
+      <td class="num"><strong>₹${Number(b.grandTotal).toFixed(0)}</strong></td>
+      <td>${escapeHtml(b.payMode)}</td>
+      <td class="center" style="white-space:nowrap;">
+        <button class="btn btn-sm btn-outline" onclick="previewBill('${escapeHtml(b.invNo)}')">👁️ Preview</button>
+        <button class="btn btn-sm btn-primary" onclick="editBill('${escapeHtml(b.invNo)}')">✏️ Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteBill('${escapeHtml(b.invNo)}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function editBill(invNo) {
+  const bill = state.bills.find(b => b.invNo === invNo);
+  if (!bill) return;
+  editingInvoiceNo = bill.invNo;
+
+  const bType = bill.billType || (String(bill.invNo).startsWith('SR-') ? 'RETURN' : 'SALE');
+  document.getElementById('invBillType').value = bType;
+  document.getElementById('formModeTitle').textContent = `EDITING ${bType === 'RETURN' ? 'SALES RETURN' : 'SAVED INVOICE'} #${bill.invNo}`;
+  const banner = document.getElementById('editBanner');
+  banner.style.display = 'block';
+  banner.innerHTML = `Editing ${bType === 'RETURN' ? 'sales return' : 'saved invoice'} <strong>#${escapeHtml(bill.invNo)}</strong>. Make your changes and click <strong>SAVE & NEW INVOICE</strong> to update all sheets and adjust stock.`;
+
+  document.getElementById('invNo').value = bill.invNo;
+  document.getElementById('invDate').value = formatDMY(bill.date);
+  if(document.getElementById('invDatePicker')) document.getElementById('invDatePicker').value = parseDMYToISO(bill.date);
+  document.getElementById('invTaxMode').value = bill.taxMode;
+  document.getElementById('invPayMode').value = bill.payMode;
+  document.getElementById('custName').value = bill.customer;
+  document.getElementById('custMobile').value = bill.mobile || '';
+  document.getElementById('custAddress').value = bill.address || '';
+  document.getElementById('custGstin').value = bill.gstin || '';
+  document.getElementById('invDiscount').value = Math.abs(bill.discount || 0);
+  document.getElementById('invNotes').value = bill.notes || '';
+
+  const tbody = document.getElementById('itemsBody');
+  tbody.innerHTML = '';
+  bill.items.forEach(it => addItemRow(it));
+  addItemRow();
+  recalcInvoice();
+
+  switchTab('invoiceTab', document.querySelector('nav button'));
+}
+
+function deleteBill(invNo) {
+  if (!confirm(`Delete Invoice #${invNo}? Its sold quantities will be restored back to stock.`)) return;
+  state.bills = state.bills.filter(b => b.invNo !== invNo);
+  state.sales = state.sales.filter(s => s.invNo !== invNo);
+  saveState();
+}
+
+function previewBill(invNo) {
+  const bill = state.bills.find(b => b.invNo === invNo);
+  if (!bill) return;
+  openPrintModal(bill);
+}
+
+function previewCurrentForm() {
+  const items = collectCurrentItems();
+  const totals = recalcInvoice();
+  const bill = {
+    invNo: document.getElementById('invNo').value,
+    date: document.getElementById('invDate').value,
+    taxMode: document.getElementById('invTaxMode').value,
+    payMode: document.getElementById('invPayMode').value,
+    customer: document.getElementById('custName').value || 'Walk-in Customer',
+    mobile: document.getElementById('custMobile').value,
+    address: document.getElementById('custAddress').value,
+    gstin: document.getElementById('custGstin').value,
+    notes: document.getElementById('invNotes').value,
+    subtotal: totals.subtotal,
+    discount: totals.discount,
+    cgst: totals.cgst,
+    sgst: totals.sgst,
+    igst: totals.igst,
+    grandTotal: totals.grandTotal,
+    items
+  };
+  openPrintModal(bill);
+}
+
+function openPrintModal(bill) {
+  const s = state.setup;
+  const rowsHtml = bill.items.map((it, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${escapeHtml(it.code)}</td>
+      <td>${escapeHtml(it.desc)}</td>
+      <td class="num">${it.qty}</td>
+      <td class="num">₹${Number(it.rate).toFixed(2)}</td>
+      <td class="num">${it.taxRate}%</td>
+      <td class="num">₹${Number(it.qty * it.rate).toFixed(2)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('printArea').innerHTML = `
+    <div class="print-header">${bill.billType === 'RETURN' ? 'SALES RETURN BILL' : 'RETAIL INVOICE'}</div>
+    <div style="display:flex; justify-content:space-between; margin:14px 0; font-size:0.9rem;">
+      <div>
+        <strong style="font-size:1.05rem;">${escapeHtml(s.shopName)}</strong><br>
+        ${escapeHtml(s.address)}<br>
+        Phone: ${escapeHtml(s.phone)}<br>
+        ${s.gstin ? 'Reg. No.: ' + escapeHtml(s.gstin) : ''}
+      </div>
+      <div style="text-align:right;">
+        <strong>Invoice No.:</strong> ${escapeHtml(bill.invNo)}<br>
+        <strong>Date:</strong> ${escapeHtml(formatDMY(bill.date))}<br>
+        <strong>Billing Mode:</strong> ${escapeHtml(bill.taxMode)}<br>
+        <strong>Payment:</strong> ${escapeHtml(bill.payMode)}
+      </div>
+    </div>
+    <div style="border-top:1px solid #ccc; border-bottom:1px solid #ccc; padding:8px 0; margin-bottom:12px; font-size:0.9rem;">
+      <strong>Billed To:</strong> ${escapeHtml(bill.customer)} ${bill.mobile ? '(' + escapeHtml(bill.mobile) + ')' : ''}<br>
+      ${bill.address ? 'Address: ' + escapeHtml(bill.address) + '<br>' : ''}
+      ${bill.gstin ? 'Customer Ref / ID: ' + escapeHtml(bill.gstin) : ''}
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Sr.</th><th>Code</th><th>Description</th>
+          <th class="num">Qty</th><th class="num">Rate</th><th class="num">Tax %</th><th class="num">Amount</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div style="display:flex; justify-content:space-between; margin-top:14px;">
+      <div style="max-width:55%; font-size:0.85rem;">
+        ${bill.notes ? '<strong>Notes:</strong> ' + escapeHtml(bill.notes) : ''}
+      </div>
+      <div style="width:260px; font-size:0.9rem;">
+        <div class="totals-row"><span>Subtotal:</span><span>₹${Number(bill.subtotal).toFixed(2)}</span></div>
+        <div class="totals-row"><span>Discount:</span><span>₹${Number(bill.discount).toFixed(2)}</span></div>
+        ${bill.taxMode === 'SPLIT' ? `
+          <div class="totals-row"><span>CGST:</span><span>₹${Number(bill.cgst).toFixed(2)}</span></div>
+          <div class="totals-row"><span>SGST:</span><span>₹${Number(bill.sgst).toFixed(2)}</span></div>
+        ` : ''}
+        ${bill.taxMode === 'IGST' ? `<div class="totals-row"><span>IGST:</span><span>₹${Number(bill.igst).toFixed(2)}</span></div>` : ''}
+        <div class="totals-row grand"><span>Grand Total:</span><span>₹${Number(bill.grandTotal).toFixed(0)}</span></div>
+      </div>
+    </div>
+    <div style="text-align:center; margin-top:24px; font-size:0.85rem; color:#555;">Thank you for shopping with us!</div>
+  `;
+  document.getElementById('previewModal').style.display = 'flex';
+}
+
+function closePreview() {
+  document.getElementById('previewModal').style.display = 'none';
+}
+
+// ================= PRODUCTS & STOCK =================
+function saveProduct() {
+  const code = document.getElementById('pCode').value.trim();
+  const name = document.getElementById('pName').value.trim();
+  if (!code || !name) { alert('Product Code and Name are required.'); return; }
+
+  const prod = {
+    code,
+    name,
+    unit: document.getElementById('pUnit').value.trim() || 'PCS',
+    sellPrice: Number(document.getElementById('pSell').value || 0),
+    buyPrice: Number(document.getElementById('pBuy').value || 0),
+    taxRate: Number(document.getElementById('pTax').value || 0),
+    openingStock: Number(document.getElementById('pOpen').value || 0),
+    reorderLevel: Number(document.getElementById('pReorder').value || 0)
+  };
+
+  const idx = state.products.findIndex(p => p.code.toLowerCase() === code.toLowerCase());
+  if (idx >= 0) state.products[idx] = prod;
+  else state.products.push(prod);
+
+  ['pCode','pName','pSell','pBuy'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('pOpen').value = 0;
+  saveState();
+}
+
+function renderProducts() {
+  const q = (document.getElementById('searchProducts').value || '').toLowerCase();
+  let totalUnits = 0, totalVal = 0, lowCount = 0;
+
+  const rows = state.products.map(p => {
+    const purchased = state.purchases.filter(x => x.code.toLowerCase() === p.code.toLowerCase()).reduce((s, x) => s + Number(x.qty || 0), 0);
+    const sold = state.sales.filter(x => x.code.toLowerCase() === p.code.toLowerCase()).reduce((s, x) => s + Number(x.qty || 0), 0);
+    const current = Number(p.openingStock || 0) + purchased - sold;
+    const val = Math.max(0, current) * Number(p.buyPrice || 0);
+
+    totalUnits += current;
+    totalVal += val;
+    if (current <= Number(p.reorderLevel || 0)) lowCount++;
+
+    if (q && !p.code.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q)) return '';
+
+    const badge = current <= 0
+      ? '<span class="badge badge-out">Out of Stock</span>'
+      : (current <= p.reorderLevel ? '<span class="badge badge-low">Low Stock</span>' : '<span class="badge badge-ok">In Stock</span>');
+
+    return `
+      <tr>
+        <td><strong>${escapeHtml(p.code)}</strong></td>
+        <td>${escapeHtml(p.name)}</td>
+        <td>${escapeHtml(p.unit)}</td>
+        <td class="num">₹${Number(p.sellPrice).toFixed(2)}</td>
+        <td class="num">₹${Number(p.buyPrice).toFixed(2)}</td>
+        <td class="num">${p.taxRate}%</td>
+        <td class="num">${p.openingStock}</td>
+        <td class="num">${purchased}</td>
+        <td class="num">${sold}</td>
+        <td class="num"><strong>${current}</strong></td>
+        <td class="num">₹${val.toFixed(2)}</td>
+        <td class="center">${badge}</td>
+        <td class="center">
+          <button class="btn btn-sm btn-outline" onclick="loadProductToEdit('${escapeHtml(p.code)}')">Edit</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('productsBody').innerHTML = rows || '<tr><td colspan="13" class="center">No products found.</td></tr>';
+  document.getElementById('kpiProdCount').textContent = state.products.length;
+  document.getElementById('kpiTotalUnits').textContent = totalUnits;
+  document.getElementById('kpiStockValue').textContent = '₹' + totalVal.toFixed(0);
+  document.getElementById('kpiLowStock').textContent = lowCount;
+}
+
+function loadProductToEdit(code) {
+  const p = state.products.find(x => x.code === code);
+  if (!p) return;
+  document.getElementById('pCode').value = p.code;
+  document.getElementById('pName').value = p.name;
+  document.getElementById('pUnit').value = p.unit;
+  document.getElementById('pSell').value = p.sellPrice;
+  document.getElementById('pBuy').value = p.buyPrice;
+  document.getElementById('pTax').value = p.taxRate;
+  document.getElementById('pOpen').value = p.openingStock;
+  document.getElementById('pReorder').value = p.reorderLevel;
+}
+
+// ================= PURCHASE REGISTER =================
+function autofillPurchasePrice() {
+  const code = document.getElementById('purCode').value.trim();
+  const p = state.products.find(x => x.code.toLowerCase() === code.toLowerCase());
+  if (p) document.getElementById('purRate').value = p.buyPrice;
+}
+
+function addPurchase() {
+  const date = parseDMYToISO(document.getElementById('purDate').value) || todayISO();
+  const code = document.getElementById('purCode').value.trim();
+  const supplier = document.getElementById('purSupplier').value.trim();
+  const qty = Number(document.getElementById('purQty').value || 0);
+  const rate = Number(document.getElementById('purRate').value || 0);
+  const ref = document.getElementById('purRef').value.trim();
+
+  const prod = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
+  if (!prod) { alert('Please enter a valid Product Code from your Products list.'); return; }
+  if (qty <= 0) { alert('Quantity must be greater than 0.'); return; }
+
+  state.purchases.push({ id: Date.now(), date, code: prod.code, name: prod.name, supplier, qty, rate, ref });
+  ['purCode','purSupplier','purQty','purRate','purRef'].forEach(id => document.getElementById(id).value = '');
+  saveState();
+}
+
+function renderPurchases() {
+  const tbody = document.getElementById('purchaseBody');
+  if (state.purchases.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="center" style="color:var(--muted);">No purchases recorded yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = state.purchases.slice().reverse().map(p => `
+    <tr>
+      <td>${escapeHtml(formatDMY(p.date))}</td>
+      <td><strong>${escapeHtml(p.code)}</strong></td>
+      <td>${escapeHtml(p.name)}</td>
+      <td>${escapeHtml(p.supplier)}</td>
+      <td class="num">${p.qty}</td>
+      <td class="num">₹${Number(p.rate).toFixed(2)}</td>
+      <td class="num"><strong>₹${(p.qty * p.rate).toFixed(2)}</strong></td>
+      <td>${escapeHtml(p.ref)}</td>
+      <td class="center"><button class="btn btn-sm btn-danger" onclick="deletePurchase(${p.id})">🗑️</button></td>
+    </tr>
+  `).join('');
+}
+
+function deletePurchase(id) {
+  if (!confirm('Remove this purchase entry? Stock will adjust accordingly.')) return;
+  state.purchases = state.purchases.filter(p => p.id !== id);
+  saveState();
+}
+
+// ================= SALES REGISTER =================
+function renderSales() {
+  const q = (document.getElementById('searchSales').value || '').toLowerCase();
+  const tbody = document.getElementById('salesBody');
+  const filtered = state.sales.filter(s => s.invNo.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="center" style="color:var(--muted);">No sales records yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.slice().reverse().map(s => `
+    <tr>
+      <td>${escapeHtml(formatDMY(s.date))}</td>
+      <td><strong>${escapeHtml(s.invNo)}</strong></td>
+      <td>${escapeHtml(s.code)}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td class="num">${s.qty}</td>
+      <td class="num">₹${Number(s.rate).toFixed(2)}</td>
+      <td class="num"><strong>₹${Number(s.value).toFixed(2)}</strong></td>
+    </tr>
+  `).join('');
+}
+
+
+// ================= PER-DAY CASH / UPI & ITEMS SOLD =================
+function renderDailySummary() {
+  const rawFilter = (document.getElementById('filterDailyDate') ? document.getElementById('filterDailyDate').value : '') || '';
+  const dateFilter = parseDMYToISO(rawFilter);
+  const byDate = {};
+
+  state.bills.forEach(b => {
+    const d = b.date || '';
+    if (!d) return;
+    if (!byDate[d]) {
+      byDate[d] = { date: d, billsCount: 0, cash: 0, upi: 0, other: 0, totalRupees: 0, itemsSold: 0 };
+    }
+    const amt = Number(b.grandTotal || 0);
+    const mode = String(b.payMode || '').trim().toUpperCase();
+    byDate[d].billsCount += 1;
+    byDate[d].totalRupees += amt;
+    if (mode === 'CASH') {
+      byDate[d].cash += amt;
+    } else if (mode === 'UPI') {
+      byDate[d].upi += amt;
+    } else {
+      byDate[d].other += amt;
+    }
+  });
+
+  state.sales.forEach(s => {
+    const d = s.date || '';
+    if (!d) return;
+    if (!byDate[d]) {
+      byDate[d] = { date: d, billsCount: 0, cash: 0, upi: 0, other: 0, totalRupees: 0, itemsSold: 0 };
+    }
+    byDate[d].itemsSold += Number(s.qty || 0);
+  });
+
+  let rows = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
+  if (dateFilter) {
+    rows = rows.filter(r => r.date === dateFilter);
+  }
+
+  let sumCash = 0, sumUpi = 0, sumTotal = 0, sumItems = 0;
+  rows.forEach(r => {
+    sumCash += r.cash;
+    sumUpi += r.upi;
+    sumTotal += r.totalRupees;
+    sumItems += r.itemsSold;
+  });
+
+  if (document.getElementById('dailyKpiCash')) {
+    document.getElementById('dailyKpiCash').textContent = '₹' + sumCash.toFixed(0);
+    document.getElementById('dailyKpiUpi').textContent = '₹' + sumUpi.toFixed(0);
+    document.getElementById('dailyKpiTotal').textContent = '₹' + sumTotal.toFixed(0);
+    document.getElementById('dailyKpiItems').textContent = sumItems;
+  }
+
+  const tbody = document.getElementById('dailySummaryBody');
+  if (!tbody) return;
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="center" style="color:var(--muted); padding:18px;">No daily sales data available yet.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${escapeHtml(formatDMY(r.date))}</strong></td>
+      <td class="num">${r.billsCount}</td>
+      <td class="num" style="color:var(--success); font-weight:600;">₹${r.cash.toFixed(0)}</td>
+      <td class="num" style="color:var(--accent); font-weight:600;">₹${r.upi.toFixed(0)}</td>
+      <td class="num">₹${r.other.toFixed(0)}</td>
+      <td class="num"><strong>₹${r.totalRupees.toFixed(0)}</strong></td>
+      <td class="num"><strong>${r.itemsSold}</strong></td>
+    </tr>
+  `).join('');
+}
+
+// ================= CUSTOMERS =================
+function renderCustomers() {
+  const q = (document.getElementById('searchCustomers').value || '').toLowerCase();
+  const tbody = document.getElementById('customersBody');
+  const filtered = state.customers.filter(c => c.name.toLowerCase().includes(q) || (c.mobile || '').toLowerCase().includes(q));
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="center" style="color:var(--muted);">No customers saved yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map((c, idx) => {
+    const custBills = state.bills.filter(b => b.customer.toLowerCase() === c.name.toLowerCase());
+    const spent = custBills.reduce((s, b) => s + Number(b.grandTotal || 0), 0);
+    return `
+      <tr>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td>${escapeHtml(c.mobile)}</td>
+        <td>${escapeHtml(c.address)}</td>
+        <td>${escapeHtml(c.gstin)}</td>
+        <td class="num">${custBills.length}</td>
+        <td class="num"><strong>₹${spent.toFixed(0)}</strong></td>
+        <td class="center"><button class="btn btn-sm btn-danger" onclick="deleteCustomer(${idx})">🗑️</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function deleteCustomer(idx) {
+  if (!confirm('Delete this customer from directory?')) return;
+  state.customers.splice(idx, 1);
+  saveState();
+}
+
+// ================= SHOP SETUP =================
+function loadSetupForm() {
+  document.getElementById('setShopName').value = state.setup.shopName || '';
+  document.getElementById('setAddress').value = state.setup.address || '';
+  document.getElementById('setPhone').value = state.setup.phone || '';
+  document.getElementById('setGstin').value = state.setup.gstin || '';
+  document.getElementById('setTaxMode').value = state.setup.taxMode || 'NON-GST';
+  document.getElementById('setState').value = state.setup.state || '';
+}
+
+function saveSetup() {
+  state.setup.shopName = document.getElementById('setShopName').value.trim() || 'SAKHA GRIHA DÉCOR';
+  state.setup.address = document.getElementById('setAddress').value.trim();
+  state.setup.phone = document.getElementById('setPhone').value.trim();
+  state.setup.gstin = document.getElementById('setGstin').value.trim();
+  state.setup.taxMode = document.getElementById('setTaxMode').value;
+  state.setup.state = document.getElementById('setState').value.trim();
+  saveState();
+  alert('Shop settings saved!');
+}
+
+function factoryReset() {
+  if (!confirm('Are you sure you want to clear all saved bills, stock, and customer data?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// ================= EXCEL EXPORT / IMPORT (.XLSX) =================
+function exportToExcel() {
+  const wb = XLSX.utils.book_new();
+
+  // 1. Products
+  const prodRows = state.products.map(p => {
+    const pur = state.purchases.filter(x => x.code === p.code).reduce((s, x) => s + Number(x.qty || 0), 0);
+    const sold = state.sales.filter(x => x.code === p.code).reduce((s, x) => s + Number(x.qty || 0), 0);
+    const cur = Number(p.openingStock || 0) + pur - sold;
+    return {
+      'Product Code': p.code,
+      'Product Name': p.name,
+      'Unit': p.unit,
+      'Selling Price': p.sellPrice,
+      'Purchase Price': p.buyPrice,
+      'Tax %': p.taxRate,
+      'Opening Stock': p.openingStock,
+      'Stock Purchased': pur,
+      'Stock Sold': sold,
+      'Current Stock': cur,
+      'Stock Value': Math.max(0, cur) * p.buyPrice
+    };
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), 'Products');
+
+  // 2. Bill Register
+  const billRows = state.bills.map(b => ({
+    'Invoice No.': b.invNo,
+    'Bill Type': b.billType || 'SALE',
+    'Date': formatDMY(b.date),
+    'Customer': b.customer,
+    'Mobile': b.mobile,
+    'Address': b.address,
+    'Customer Ref / ID': b.gstin,
+    'Billing Mode': b.taxMode,
+    'Subtotal': b.subtotal,
+    'Discount': b.discount,
+    'Tax Total': b.taxTotal,
+    'Grand Total': b.grandTotal,
+    'Payment Mode': b.payMode,
+    'Notes': b.notes
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(billRows), 'Bill Register');
+
+  // 3. Sales Register
+  const saleRows = state.sales.map(s => ({
+    'Sale Date': formatDMY(s.date),
+    'Invoice No.': s.invNo,
+    'Product Code': s.code,
+    'Product Name': s.name,
+    'Quantity Out': s.qty,
+    'Selling Rate': s.rate,
+    'Sale Value': s.value
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(saleRows), 'Sales Register');
+
+  // 4. Purchase Register
+  const purRows = state.purchases.map(p => ({
+    'Purchase Date': formatDMY(p.date),
+    'Product Code': p.code,
+    'Product Name': p.name,
+    'Supplier': p.supplier,
+    'Quantity In': p.qty,
+    'Purchase Rate': p.rate,
+    'Total': p.qty * p.rate,
+    'Ref No.': p.ref
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(purRows), 'Purchase Register');
+
+  // 5. Customers
+  const custRows = state.customers.map(c => ({
+    'Customer Name': c.name,
+    'Mobile': c.mobile,
+    'Address': c.address,
+    'Reg. No.': c.gstin
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(custRows), 'Customers');
+
+
+  // 6. Daily Summary (Cash, UPI & Items Sold)
+  const dailyMap = {};
+  state.bills.forEach(b => {
+    const d = b.date || '';
+    if (!d) return;
+    if (!dailyMap[d]) dailyMap[d] = { 'Date': d, 'Bills': 0, 'Cash Sales (₹)': 0, 'UPI Sales (₹)': 0, 'Other Modes (₹)': 0, 'Total Sales (₹)': 0, 'Total Items Sold': 0 };
+    const amt = Number(b.grandTotal || 0);
+    const mode = String(b.payMode || '').trim().toUpperCase();
+    dailyMap[d]['Bills'] += 1;
+    dailyMap[d]['Total Sales (₹)'] += amt;
+    if (mode === 'CASH') dailyMap[d]['Cash Sales (₹)'] += amt;
+    else if (mode === 'UPI') dailyMap[d]['UPI Sales (₹)'] += amt;
+    else dailyMap[d]['Other Modes (₹)'] += amt;
+  });
+  state.sales.forEach(s => {
+    const d = s.date || '';
+    if (!d) return;
+    if (!dailyMap[d]) dailyMap[d] = { 'Date': d, 'Bills': 0, 'Cash Sales (₹)': 0, 'UPI Sales (₹)': 0, 'Other Modes (₹)': 0, 'Total Sales (₹)': 0, 'Total Items Sold': 0 };
+    dailyMap[d]['Total Items Sold'] += Number(s.qty || 0);
+  });
+  const dailyRows = Object.values(dailyMap).sort((a, b) => b.Date.localeCompare(a.Date)).map(r => Object.assign({}, r, { 'Date': formatDMY(r.Date) }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dailyRows), 'Daily Summary');
+
+  XLSX.writeFile(wb, 'SAKHA_GRIHA_DECOR_Billing_Backup.xlsx');
+}
+
+function excelDateToISO(val) {
+  if (!val) return '';
+  if (typeof val === 'number') {
+    const utc_days = Math.floor(val - 25569);
+    const d = new Date(utc_days * 86400 * 1000);
+    return !isNaN(d.getTime()) ? d.toISOString().split('T')[0] : '';
+  }
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) return parsed.toISOString().split('T')[0];
+  return str;
+}
+
+function importFromExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      let counts = { products: 0, customers: 0, purchases: 0, sales: 0, bills: 0 };
+
+      // 1. Products
+      if (wb.Sheets['Products']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['Products']);
+        rows.forEach(r => {
+          const code = String(r['Product Code'] || '').trim();
+          if (code) {
+            const p = {
+              code,
+              name: String(r['Product Name'] || r['Product Name / Description'] || code).trim(),
+              unit: String(r['Unit'] || 'PCS').trim(),
+              sellPrice: Number(r['Selling Price'] || r['Selling Price (₹)'] || 0),
+              buyPrice: Number(r['Purchase Price'] || r['Purchase Price (₹)'] || 0),
+              taxRate: Number(r['Tax %'] || 0),
+              openingStock: Number(r['Opening Stock'] || 0),
+              reorderLevel: Number(r['Reorder Level'] || 5)
+            };
+            const idx = state.products.findIndex(x => x.code.toLowerCase() === code.toLowerCase());
+            if (idx >= 0) state.products[idx] = p;
+            else state.products.push(p);
+            counts.products++;
+          }
+        });
+      }
+
+      // 2. Customers
+      if (wb.Sheets['Customers']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['Customers']);
+        rows.forEach(r => {
+          const name = String(r['Customer Name'] || '').trim();
+          if (name) {
+            const cObj = {
+              name,
+              mobile: String(r['Mobile'] || '').trim(),
+              address: String(r['Address'] || '').trim(),
+              gstin: String(r['Reg. No.'] || r['GSTIN'] || '').trim()
+            };
+            const idx = state.customers.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
+            if (idx >= 0) state.customers[idx] = Object.assign(state.customers[idx], cObj);
+            else state.customers.push(cObj);
+            counts.customers++;
+          }
+        });
+      }
+
+      // 3. Purchase Register
+      if (wb.Sheets['Purchase Register']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['Purchase Register']);
+        rows.forEach((r, i) => {
+          const code = String(r['Product Code'] || '').trim();
+          const qty = Number(r['Quantity In'] || 0);
+          if (code && qty > 0) {
+            const date = excelDateToISO(r['Purchase Date']) || todayISO();
+            const supplier = String(r['Supplier'] || '').trim();
+            const rate = Number(r['Purchase Rate'] || r['Purchase Rate (₹)'] || 0);
+            const ref = String(r['Ref No.'] || r['Invoice / Ref No.'] || '').trim();
+            const prod = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
+            const name = String(r['Product Name'] || (prod ? prod.name : code)).trim();
+
+            const exists = state.purchases.some(p =>
+              p.date === date && p.code.toLowerCase() === code.toLowerCase() &&
+              Number(p.qty) === qty && Number(p.rate) === rate && (p.ref || '') === ref
+            );
+            if (!exists) {
+              state.purchases.push({ id: Date.now() + i, date, code, name, supplier, qty, rate, ref });
+              counts.purchases++;
+            }
+          }
+        });
+      }
+
+      // 4. Sales Register
+      const importedSalesByInv = {};
+      if (wb.Sheets['Sales Register']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['Sales Register']);
+        const seenInvInImport = new Set();
+        rows.forEach(r => {
+          const rawInv = String(r['Invoice No.'] || '').trim();
+          const invNo = /^\d+$/.test(rawInv) ? formatInvNo(parseInt(rawInv, 10)) : rawInv;
+          const code = String(r['Product Code'] || '').trim();
+          const qty = Number(r['Quantity Out'] || 0);
+          if (invNo && code && qty > 0) {
+            if (!seenInvInImport.has(invNo)) {
+              state.sales = state.sales.filter(s => s.invNo !== invNo);
+              seenInvInImport.add(invNo);
+            }
+            const date = excelDateToISO(r['Sale Date']) || todayISO();
+            const prod = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
+            const name = String(r['Product Name'] || (prod ? prod.name : code)).trim();
+            const rate = Number(r['Selling Rate'] || r['Selling Rate (₹)'] || 0);
+            const val = Number(r['Sale Value'] || r['Sale Value (₹)'] || (qty * rate));
+
+            state.sales.push({ date, invNo, code, name, qty, rate, value: val });
+            if (!importedSalesByInv[invNo]) importedSalesByInv[invNo] = [];
+            importedSalesByInv[invNo].push({
+              code,
+              desc: name,
+              qty,
+              rate,
+              taxRate: prod ? Number(prod.taxRate || 0) : 0,
+              amount: qty * rate
+            });
+            counts.sales++;
+          }
+        });
+      }
+
+      // 5. Bill Register
+      if (wb.Sheets['Bill Register']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['Bill Register']);
+        rows.forEach(r => {
+          const rawInv = String(r['Invoice No.'] || '').trim();
+          const invNo = /^\d+$/.test(rawInv) ? formatInvNo(parseInt(rawInv, 10)) : rawInv;
+          if (invNo) {
+            const existingIdx = state.bills.findIndex(b => b.invNo === invNo);
+            const prevBill = existingIdx >= 0 ? state.bills[existingIdx] : null;
+            const date = excelDateToISO(r['Date']) || (prevBill ? prevBill.date : todayISO());
+            const customer = String(r['Customer'] || (prevBill ? prevBill.customer : 'Walk-in Customer')).trim();
+            const mobile = String(r['Mobile'] || (prevBill ? prevBill.mobile : '')).trim();
+            const address = String(r['Address'] || (prevBill ? prevBill.address : '')).trim();
+            const gstin = String(r['Customer Ref / ID'] || r['Customer GSTIN'] || (prevBill ? prevBill.gstin : '')).trim();
+            const taxMode = String(r['Billing Mode'] || r['Tax Mode'] || (prevBill ? prevBill.taxMode : 'NON-GST')).trim();
+            const subtotal = Number(r['Subtotal'] || r['Subtotal (₹)'] || 0);
+            const discount = Number(r['Discount'] || r['Discount (₹)'] || 0);
+            const taxTotal = Number(r['Tax Total'] || r['GST Total'] || r['GST (₹)'] || 0);
+            const grandTotal = Number(r['Grand Total'] || r['Grand Total (₹)'] || Math.max(0, subtotal - discount + taxTotal));
+            const payMode = String(r['Payment Mode'] || (prevBill ? prevBill.payMode : 'Cash')).trim();
+            const notes = String(r['Notes'] || (prevBill ? prevBill.notes : '')).trim();
+
+            const items = importedSalesByInv[invNo] || (prevBill ? prevBill.items : []);
+            const cgst = taxMode === 'SPLIT' ? taxTotal / 2 : 0;
+            const sgst = taxMode === 'SPLIT' ? taxTotal / 2 : 0;
+            const igst = taxMode === 'IGST' ? taxTotal : 0;
+
+            const billObj = {
+              invNo, date, customer, mobile, address, gstin, taxMode, payMode, notes,
+              subtotal, discount, taxTotal, cgst, sgst, igst, grandTotal, items
+            };
+            if (existingIdx >= 0) state.bills[existingIdx] = billObj;
+            else state.bills.push(billObj);
+            counts.bills++;
+          }
+        });
+      }
+
+      saveState();
+      resetNewInvoice(false);
+      alert(
+        `Excel backup imported successfully!\n` +
+        `• Products: ${counts.products}\n` +
+        `• Customers: ${counts.customers}\n` +
+        `• Purchases: ${counts.purchases}\n` +
+        `• Sales lines: ${counts.sales}\n` +
+        `• Saved Invoices: ${counts.bills}`
+      );
+    } catch (err) {
+      alert('Could not read Excel file: ' + err.message);
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Init
+loadState();
+loadFbConfig();
+startCloudSync();
+document.getElementById('purDate').value = todayDMY();
+  if(document.getElementById('purDatePicker')) document.getElementById('purDatePicker').value = todayISO();
+refreshAllViews();
+resetNewInvoice(false);
+</script>
+</body>
+</html>
